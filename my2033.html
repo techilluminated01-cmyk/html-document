@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XeroThrottle Empire - Visual Dashboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.6.1/mermaid.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0F1724 0%, #1a2a3a 100%);
+            color: #f1f5f9;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 60px;
+            border-bottom: 2px solid #00C2FF;
+            padding-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 3rem;
+            background: linear-gradient(135deg, #00C2FF 0%, #0F88D9 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: #94a3b8;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 30px;
+            margin-bottom: 60px;
+        }
+
+        .card {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid #00C2FF;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 194, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 48px rgba(0, 194, 255, 0.2);
+            border-color: #0F88D9;
+        }
+
+        .card h2 {
+            color: #00C2FF;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 20px;
+        }
+
+        .mermaid {
+            display: flex;
+            justify-content: center;
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .metric-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            margin: 15px 0;
+            padding: 12px;
+            background: rgba(0, 194, 255, 0.05);
+            border-left: 3px solid #00C2FF;
+            border-radius: 4px;
+        }
+
+        .metric-label {
+            color: #94a3b8;
+            font-size: 0.9rem;
+        }
+
+        .metric-value {
+            color: #00C2FF;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .stat-box {
+            background: linear-gradient(135deg, #00C2FF 0%, #0F88D9 100%);
+            padding: 20px;
+            border-radius: 8px;
+            margin: 10px 0;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #0F1724;
+            margin: 10px 0;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: rgba(15, 23, 42, 0.8);
+            font-weight: 500;
+        }
+
+        .section-title {
+            font-size: 2rem;
+            color: #00C2FF;
+            margin: 60px 0 30px 0;
+            border-left: 4px solid #00C2FF;
+            padding-left: 15px;
+        }
+
+        .three-col {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        @media (max-width: 1024px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            .three-col {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .arrow {
+            color: #00C2FF;
+            font-size: 1.5rem;
+            margin: 0 10px;
+        }
+
+        .timeline {
+            position: relative;
+            padding: 20px 0;
+        }
+
+        .timeline-item {
+            padding: 15px 20px;
+            margin: 10px 0;
+            background: rgba(0, 194, 255, 0.1);
+            border-left: 3px solid #00C2FF;
+            border-radius: 4px;
+        }
+
+        .timeline-item strong {
+            color: #00C2FF;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid rgba(0, 194, 255, 0.2);
+        }
+
+        th {
+            background: rgba(0, 194, 255, 0.1);
+            color: #00C2FF;
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background: rgba(0, 194, 255, 0.05);
+        }
+
+        .badge {
+            display: inline-block;
+            background: #00C2FF;
+            color: #0F1724;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .badge.success {
+            background: #10b981;
+        }
+
+        .badge.warning {
+            background: #f59e0b;
+        }
+
+        .badge.danger {
+            background: #ef4444;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- HEADER -->
+        <header>
+            <h1>XeroThrottle Empire</h1>
+            <p class="subtitle">Financial Projections, Market Analysis & Growth Roadmap 2025-2033</p>
+        </header>
+
+        <!-- SECTION 1: 36-MONTH ARR PROJECTION -->
+        <h2 class="section-title">📈 36-Month ARR Projection (All Three Products)</h2>
+        <div class="grid">
+            <div class="card full-width">
+                <h2>Combined ARR Growth: Month 1 → Month 36</h2>
+                <div class="chart-container">
+                    <canvas id="arrChart"></canvas>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Period</th>
+                            <th>SpeedSight</th>
+                            <th>XeroThrottle AI</th>
+                            <th>CloudFab</th>
+                            <th>Combined ARR</th>
+                            <th>YoY Growth</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Month 1</strong></td>
+                            <td>₹10L</td>
+                            <td>—</td>
+                            <td>—</td>
+                            <td style="color: #00C2FF;"><strong>₹10L</strong></td>
+                            <td>—</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Month 6</strong></td>
+                            <td>₹60L</td>
+                            <td>₹5L</td>
+                            <td>—</td>
+                            <td style="color: #00C2FF;"><strong>₹65L</strong></td>
+                            <td>+550%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Month 12</strong></td>
+                            <td>₹1.5Cr</td>
+                            <td>₹50L</td>
+                            <td>₹20L</td>
+                            <td style="color: #00C2FF;"><strong>₹2.2Cr</strong></td>
+                            <td>+238%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Month 24</strong></td>
+                            <td>₹10Cr</td>
+                            <td>₹8Cr</td>
+                            <td>₹8Cr</td>
+                            <td style="color: #00C2FF;"><strong>₹26Cr</strong></td>
+                            <td>+1,082%</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Month 36</strong></td>
+                            <td>₹20Cr</td>
+                            <td>₹25Cr</td>
+                            <td>₹50Cr</td>
+                            <td style="color: #00C2FF;"><strong>₹95Cr</strong></td>
+                            <td>+850%</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- SECTION 2: PRODUCT-WISE ARR BREAKDOWN -->
+        <h2 class="section-title">🎯 Product-Wise ARR Breakdown (Year 1 vs Year 3)</h2>
+        <div class="grid">
+            <div class="card">
+                <h2>SpeedSight Growth</h2>
+                <div class="chart-container">
+                    <canvas id="speedSightChart"></canvas>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Year 1 → Year 3</div>
+                    <div class="stat-value">₹18Cr → ₹180Cr</div>
+                    <div class="stat-label">10x Growth</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>XeroThrottle AI Growth</h2>
+                <div class="chart-container">
+                    <canvas id="xeroThrottleChart"></canvas>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Year 1 → Year 3</div>
+                    <div class="stat-value">₹12Cr → ₹240Cr</div>
+                    <div class="stat-label">20x Growth</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>CloudFab Growth</h2>
+                <div class="chart-container">
+                    <canvas id="cloudFabChart"></canvas>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Year 1 → Year 3</div>
+                    <div class="stat-value">₹5Cr → ₹300Cr</div>
+                    <div class="stat-label">60x Growth</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 3: MARKET SIZE & TAM/SAM/SOM -->
+        <h2 class="section-title">🌍 Market Opportunity Analysis (TAM/SAM/SOM)</h2>
+        <div class="grid">
+            <div class="card full-width">
+                <h2>Total Addressable Market (TAM) & Serviceable Addressable Market (SAM)</h2>
+                <div class="chart-container" style="height: 350px;">
+                    <canvas id="tamChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>SpeedSight Market</h2>
+                <div class="metric-row">
+                    <span class="metric-label">TAM (Reading/Productivity)</span>
+                    <span class="metric-value">$100B</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">SAM (EdTech/Productivity)</span>
+                    <span class="metric-value">$20B</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">SOM (Year 5 Target)</span>
+                    <span class="metric-value">$200M</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Target Users (Year 3)</span>
+                    <span class="metric-value">500K</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>XeroThrottle Market</h2>
+                <div class="metric-row">
+                    <span class="metric-label">TAM (Laptop Optimization)</span>
+                    <span class="metric-value">$2B</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">SAM (Gaming Laptops)</span>
+                    <span class="metric-value">$500M</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">SOM (Year 5 Target)</span>
+                    <span class="metric-value">$50M</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">India Market Share</span>
+                    <span class="metric-value">35M Laptops</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>CloudFab Market</h2>
+                <div class="metric-row">
+                    <span class="metric-label">TAM (Manufacturing)</span>
+                    <span class="metric-value">$85B (India)</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">SAM (Exportable Factories)</span>
+                    <span class="metric-value">$50B</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">SOM (Year 5 Target)</span>
+                    <span class="metric-value">$1B</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Target Factories</span>
+                    <span class="metric-value">100K+</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 4: USER ACQUISITION & GROWTH FUNNEL -->
+        <h2 class="section-title">📊 User Acquisition Funnel (Year 1 Projection)</h2>
+        <div class="grid">
+            <div class="card full-width">
+                <h2>Conversion Funnel: Downloads → Paid Users</h2>
+                <div class="chart-container" style="height: 350px;">
+                    <canvas id="funnelChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>SpeedSight Funnel</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Stage</th>
+                            <th>Users</th>
+                            <th>Conversion %</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Downloads (M1-M12)</td>
+                            <td style="color: #00C2FF;"><strong>50,000</strong></td>
+                            <td>100%</td>
+                        </tr>
+                        <tr>
+                            <td>Trial Started</td>
+                            <td style="color: #00C2FF;"><strong>7,500</strong></td>
+                            <td>15%</td>
+                        </tr>
+                        <tr>
+                            <td>Trial → Paid</td>
+                            <td style="color: #00C2FF;"><strong>15,000</strong></td>
+                            <td>30% (of trial)</td>
+                        </tr>
+                        <tr>
+                            <td>Monthly Active</td>
+                            <td style="color: #00C2FF;"><strong>12,000</strong></td>
+                            <td>80% retention</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card">
+                <h2>XeroThrottle Funnel</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Stage</th>
+                            <th>Users</th>
+                            <th>Conversion %</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Downloads (M1-M12)</td>
+                            <td style="color: #00C2FF;"><strong>100,000</strong></td>
+                            <td>100%</td>
+                        </tr>
+                        <tr>
+                            <td>Free Users Active</td>
+                            <td style="color: #00C2FF;"><strong>50,000</strong></td>
+                            <td>50%</td>
+                        </tr>
+                        <tr>
+                            <td>Free → Pro</td>
+                            <td style="color: #00C2FF;"><strong>8,000</strong></td>
+                            <td>8% (of free)</td>
+                        </tr>
+                        <tr>
+                            <td>Lifetime Buyers</td>
+                            <td style="color: #00C2FF;"><strong>2,000</strong></td>
+                            <td>4% (of free)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card">
+                <h2>CloudFab Funnel</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Stage</th>
+                            <th>Count</th>
+                            <th>Conversion %</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Factories Invited</td>
+                            <td style="color: #00C2FF;"><strong>5,000</strong></td>
+                            <td>100%</td>
+                        </tr>
+                        <tr>
+                            <td>Factories Onboarded</td>
+                            <td style="color: #00C2FF;"><strong>1,000</strong></td>
+                            <td>20%</td>
+                        </tr>
+                        <tr>
+                            <td>Verified/Premium</td>
+                            <td style="color: #00C2FF;"><strong>500</strong></td>
+                            <td>50% (of active)</td>
+                        </tr>
+                        <tr>
+                            <td>With 20+ Orders/mo</td>
+                            <td style="color: #00C2FF;"><strong>200</strong></td>
+                            <td>20% (of premium)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- SECTION 5: UNIT ECONOMICS -->
+        <h2 class="section-title">💰 Unit Economics & Payback Period</h2>
+        <div class="grid">
+            <div class="card full-width">
+                <h2>CAC, LTV & Payback Comparison</h2>
+                <div class="chart-container" style="height: 350px;">
+                    <canvas id="unitEconomicsChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>SpeedSight Unit Economics</h2>
+                <div class="metric-row">
+                    <span class="metric-label">Customer Acquisition Cost (CAC)</span>
+                    <span class="metric-value">₹200–300</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Lifetime Value (LTV)</span>
+                    <span class="metric-value">₹5,000–₹10,000</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">LTV:CAC Ratio</span>
+                    <span class="metric-value">25–50x ✅</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Payback Period</span>
+                    <span class="metric-value">2–3 months</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Gross Margin</span>
+                    <span class="metric-value">85%</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>XeroThrottle Unit Economics</h2>
+                <div class="metric-row">
+                    <span class="metric-label">Customer Acquisition Cost (CAC)</span>
+                    <span class="metric-value">₹150–250</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Lifetime Value (LTV)</span>
+                    <span class="metric-value">₹6,000–₹15,000</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">LTV:CAC Ratio</span>
+                    <span class="metric-value">40–100x ✅</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Payback Period</span>
+                    <span class="metric-value">2 months</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Gross Margin</span>
+                    <span class="metric-value">88%</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>CloudFab Unit Economics</h2>
+                <div class="metric-row">
+                    <span class="metric-label">Factory CAC</span>
+                    <span class="metric-value">₹5,000–₹10,000</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Factory LTV (5-year)</span>
+                    <span class="metric-value">₹1L–₹5L</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">LTV:CAC Ratio</span>
+                    <span class="metric-value">10–50x ✅</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Payback Period</span>
+                    <span class="metric-value">4–6 months</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Commission Margin</span>
+                    <span class="metric-value">5–12% of GMV</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 6: COMPETITIVE LANDSCAPE -->
+        <h2 class="section-title">⚔️ Competitive Analysis</h2>
+        <div class="grid">
+            <div class="card full-width">
+                <h2>SpeedSight vs Competitors</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>SpeedSight</th>
+                            <th>Kindle</th>
+                            <th>Audible</th>
+                            <th>Wattpad</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>RSVP Sync (Unique)</strong></td>
+                            <td><span class="badge success">✅ Yes</span></td>
+                            <td><span class="badge danger">❌ No</span></td>
+                            <td><span class="badge danger">❌ No</span></td>
+                            <td><span class="badge danger">❌ No</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Perfect TTS</strong></td>
+                            <td><span class="badge success">✅ Elite</span></td>
+                            <td><span class="badge warning">⚠️ Basic</span></td>
+                            <td><span class="badge success">✅ Good</span></td>
+                            <td><span class="badge warning">⚠️ Basic</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Multi-Language</strong></td>
+                            <td><span class="badge success">5 langs</span></td>
+                            <td><span class="badge warning">3 langs</span></td>
+                            <td><span class="badge success">30+ langs</span></td>
+                            <td><span class="badge warning">2 langs</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Device Binding</strong></td>
+                            <td><span class="badge success">✅ Yes</span></td>
+                            <td><span class="badge success">✅ Yes</span></td>
+                            <td><span class="badge success">✅ Yes</span></td>
+                            <td><span class="badge success">✅ Yes</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Pricing</strong></td>
+                            <td><span class="badge">₹59/mo</span></td>
+                            <td><span class="badge">Variable</span></td>
+                            <td><span class="badge">$14.95/mo</span></td>
+                            <td><span class="badge">Free+Ads</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <br><div style="text-align: center; color: #00C2FF; font-weight: 600;">Winner: SpeedSight (Only product with RSVP + TTS + Affordable + Independent)</div>
+            </div>
+
+            <div class="card full-width">
+                <h2>XeroThrottle vs Competitors</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>XeroThrottle</th>
+                            <th>Razer Cortex</th>
+                            <th>MSI Center</th>
+                            <th>Armoury Crate</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Cloud AI</strong></td>
+                            <td><span class="badge success">✅ Yes</span></td>
+                            <td><span class="badge danger">❌ No</span></td>
+                            <td><span class="badge danger">❌ No</span></td>
+                            <td><span class="badge danger">❌ No</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Safe Undervolting</strong></td>
+                            <td><span class="badge success">✅ Yes</span></td>
+                            <td><span class="badge danger">❌ No</span></td>
+                            <td><span class="badge warning">⚠️ Limited</span></td>
+                            <td><span class="badge warning">⚠️ Limited</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Cross-Device</strong></td>
+                            <td><span class="badge success">All Windows</span></td>
+                            <td><span class="badge warning">Razer Only</span></td>
+                            <td><span class="badge warning">MSI Only</span></td>
+                            <td><span class="badge warning">ASUS Only</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Subscription Model</strong></td>
+                            <td><span class="badge success">₹299/mo</span></td>
+                            <td><span class="badge warning">Free</span></td>
+                            <td><span class="badge warning">Free</span></td>
+                            <td><span class="badge warning">Free</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Device Binding</strong></td>
+                            <td><span class="badge success">✅ Yes</span></td>
+                            <td><span class="badge danger">❌ No</span></td>
+                            <td><span class="badge danger">❌ No</span></td>
+                            <td><span class="badge danger">❌ No</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <br><div style="text-align: center; color: #00C2FF; font-weight: 600;">Winner: XeroThrottle (Only product with AI + Subscription + Device Binding + Cross-Platform)</div>
+            </div>
+        </div>
+
+        <!-- SECTION 7: GROWTH METRICS BY MONTH -->
+        <h2 class="section-title">📈 Monthly Growth Metrics (Year 1)</h2>
+        <div class="grid">
+            <div class="card full-width">
+                <h2>User Downloads & Growth Rate by Month</h2>
+                <div class="chart-container" style="height: 350px;">
+                    <canvas id="monthlyGrowthChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>SpeedSight Monthly</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Month</th>
+                            <th>Downloads</th>
+                            <th>MoM Growth</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>M1</td>
+                            <td>5,000</td>
+                            <td>—</td>
+                        </tr>
+                        <tr>
+                            <td>M2</td>
+                            <td>7,500</td>
+                            <td>+50%</td>
+                        </tr>
+                        <tr>
+                            <td>M3</td>
+                            <td>10,000</td>
+                            <td>+33%</td>
+                        </tr>
+                        <tr>
+                            <td>M6</td>
+                            <td>20,000</td>
+                            <td>+20% avg</td>
+                        </tr>
+                        <tr>
+                            <td>M12</td>
+                            <td>50,000</td>
+                            <td>+15% avg</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card">
+                <h2>XeroThrottle Monthly</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Month</th>
+                            <th>Downloads</th>
+                            <th>MoM Growth</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>M1</td>
+                            <td>10,000</td>
+                            <td>—</td>
+                        </tr>
+                        <tr>
+                            <td>M2</td>
+                            <td>15,000</td>
+                            <td>+50%</td>
+                        </tr>
+                        <tr>
+                            <td>M3</td>
+                            <td>22,000</td>
+                            <td>+47%</td>
+                        </tr>
+                        <tr>
+                            <td>M6</td>
+                            <td>50,000</td>
+                            <td>+25% avg</td>
+                        </tr>
+                        <tr>
+                            <td>M12</td>
+                            <td>100,000</td>
+                            <td>+18% avg</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card">
+                <h2>CloudFab Monthly</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Month</th>
+                            <th>Factories</th>
+                            <th>Orders</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>M1</td>
+                            <td>100</td>
+                            <td>10</td>
+                        </tr>
+                        <tr>
+                            <td>M2</td>
+                            <td>200</td>
+                            <td>30</td>
+                        </tr>
+                        <tr>
+                            <td>M3</td>
+                            <td>300</td>
+                            <td>75</td>
+                        </tr>
+                        <tr>
+                            <td>M6</td>
+                            <td>600</td>
+                            <td>300</td>
+                        </tr>
+                        <tr>
+                            <td>M12</td>
+                            <td>1,000</td>
+                            <td>1,000</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- SECTION 8: REVENUE BY CHANNEL -->
+        <h2 class="section-title">💵 Revenue Breakdown by Channel & Product</h2>
+        <div class="grid">
+            <div class="card">
+                <h2>SpeedSight Revenue Mix</h2>
+                <div class="chart-container">
+                    <canvas id="speedSightRevenueChart"></canvas>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Year 1 Total</div>
+                    <div class="stat-value">₹18 Cr</div>
+                </div>
+                <div style="margin-top: 15px; font-size: 0.9rem; color: #cbd5e1;">
+                    <strong style="color: #00C2FF;">Subscriptions:</strong> ₹15 Cr (83%)<br>
+                    <strong style="color: #00C2FF;">Donations:</strong> ₹3 Cr (17%)
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>XeroThrottle Revenue Mix</h2>
+                <div class="chart-container">
+                    <canvas id="xeroThrottleRevenueChart"></canvas>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Year 1 Total</div>
+                    <div class="stat-value">₹12 Cr</div>
+                </div>
+                <div style="margin-top: 15px; font-size: 0.9rem; color: #cbd5e1;">
+                    <strong style="color: #00C2FF;">Pro Subs:</strong> ₹8 Cr (67%)<br>
+                    <strong style="color: #00C2FF;">Lifetime:</strong> ₹4 Cr (33%)
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>CloudFab Revenue Mix</h2>
+                <div class="chart-container">
+                    <canvas id="cloudFabRevenueChart"></canvas>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">Year 1 Total</div>
+                    <div class="stat-value">₹5 Cr</div>
+                </div>
+                <div style="margin-top: 15px; font-size: 0.9rem; color: #cbd5e1;">
+                    <strong style="color: #00C2FF;">Commission:</strong> ₹2.4 Cr (48%)<br>
+                    <strong style="color: #00C2FF;">Subs+Verify:</strong> ₹2.6 Cr (52%)
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 9: EXIT SCENARIOS -->
+        <h2 class="section-title">🎯 Exit Scenarios by Product (2028-2030)</h2>
+        <div class="grid">
+            <div class="card full-width">
+                <h2>Potential Exit Values & Acquirers</h2>
+                <div class="chart-container" style="height: 350px;">
+                    <canvas id="exitChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>SpeedSight Exit</h2>
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <strong>Year 3 ARR:</strong> ₹180 Cr ($22M)
+                    </div>
+                    <div class="timeline-item">
+                        <strong>Valuation Multiple:</strong> 8–10x ARR (SaaS avg)
+                    </div>
+                    <div class="timeline-item">
+                        <strong>Exit Range:</strong> $175M–$220M
+                    </div>
+                    <div class="timeline-item">
+                        <strong>Potential Acquirers:</strong> Notion, Duolingo, Google
+                    </div>
+                    <div class="timeline-item">
+                        <strong>Your Stake (70%):</strong> $120M–$150M
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>XeroThrottle Exit</h2>
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <strong>Year 3 ARR:</strong> ₹240 Cr ($29M)
+                    </div>
+                    <div class="timeline-item">
+                        <strong>Valuation Multiple:</strong> 10–12x ARR (AI/gaming)
+                    </div>
+                    <div class="timeline-item">
+                        <strong>Exit Range:</strong> $290M–$350M
+                    </div>
+                    <div class="timeline-item">
+                        <strong>Potential Acquirers:</strong> Razer, NVIDIA, MSI
+                    </div>
+                    <div class="timeline-item">
+                        <strong>Your Stake (85%):</strong> $245M–$300M
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>CloudFab Exit</h2>
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <strong>Year 3 ARR:</strong> ₹300 Cr ($37M)
+                    </div>
+                    <div class="timeline-item">
+                        <strong>Valuation Multiple:</strong> 12–15x ARR (platform)
+                    </div>
+                    <div class="timeline-item">
+                        <strong>Exit Range:</strong> $450M–$550M
+                    </div>
+                    <div class="timeline-item">
+                        <strong>Potential Acquirers:</strong> Amazon, Alibaba, Zetwerk
+                    </div>
+                    <div class="timeline-item">
+                        <strong>Your Stake (80%):</strong> $360M–$450M
+                    </div>
+                </div>
+            </div>
+
+            <div class="card full-width">
+                <h2>Total Exit Value (Combined) by 2030</h2>
+                <div class="stat-box" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); font-size: 1.2rem;">
+                    <div class="stat-label">All Three Products Exit</div>
+                    <div class="stat-value">$725M–$1.1B</div>
+                    <div class="stat-label">Your Net Stake (Avg 78%): $560M–$860M (~₹4,600 Cr–₹7,000 Cr)</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 10: 90-DAY LAUNCH ROADMAP -->
+        <h2 class="section-title">⏱️ 90-Day Launch Sequence (Dec 2025 - Mar 2026)</h2>
+        <div class="grid">
+            <div class="card full-width">
+                <h2>Week-by-Week Execution Plan</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Period</th>
+                            <th>SpeedSight</th>
+                            <th>XeroThrottle</th>
+                            <th>CloudFab</th>
+                            <th>Combined Target</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr style="background: rgba(0, 194, 255, 0.1);">
+                            <td><strong>Dec W1-2</strong></td>
+                            <td><span class="badge success">Launch</span></td>
+                            <td>Beta design</td>
+                            <td>MVP build</td>
+                            <td><span class="badge">5K downloads</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Dec W3-4</strong></td>
+                            <td>Scale ads</td>
+                            <td><span class="badge success">Beta launch</span></td>
+                            <td>Supplier prep</td>
+                            <td><span class="badge">20K downloads</span></td>
+                        </tr>
+                        <tr style="background: rgba(0, 194, 255, 0.1);">
+                            <td><strong>Jan W1-2</strong></td>
+                            <td>Optimize conversion</td>
+                            <td>Public beta</td>
+                            <td>100 factories</td>
+                            <td><span class="badge">50K downloads</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Jan W3-4</strong></td>
+                            <td>₹30L MRR target</td>
+                            <td>Scale ads</td>
+                            <td><span class="badge success">MVP ready</span></td>
+                            <td><span class="badge">SISFS Submit</span></td>
+                        </tr>
+                        <tr style="background: rgba(0, 194, 255, 0.1);">
+                            <td><strong>Feb W1-2</strong></td>
+                            <td>₹50L MRR target</td>
+                            <td>₹40L MRR target</td>
+                            <td><span class="badge success">Public beta</span></td>
+                            <td><span class="badge">100K downloads</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Feb W3-4</strong></td>
+                            <td>Paid referral launch</td>
+                            <td>Influencer seeding</td>
+                            <td>1K orders target</td>
+                            <td><span class="badge">SISFS Interview</span></td>
+                        </tr>
+                        <tr style="background: rgba(0, 194, 255, 0.1);">
+                            <td><strong>Mar W1-2</strong></td>
+                            <td>₹60L MRR target</td>
+                            <td>₹50L MRR target</td>
+                            <td>₹20L revenue</td>
+                            <td><span class="badge success">SISFS Approved</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Mar W3-4</strong></td>
+                            <td>International launch</td>
+                            <td>Premium tier push</td>
+                            <td>Scale supplier network</td>
+                            <td><span class="badge">₹2.5Cr combined ARR</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- SECTION 11: MIND MAPS (Mermaid) -->
+        <h2 class="section-title">🧠 Product Architecture Mind Maps</h2>
+
+        <h3 style="color: #00C2FF; margin: 30px 0 20px 0; font-size: 1.2rem;">📱 SpeedSight Product Tree</h3>
+        <div class="mermaid">
+            graph TD
+                A[SpeedSight] --> B[Upload & Import]
+                A --> C[RSVP Engine]
+                A --> D[TTS Sync]
+                A --> E[Subscription]
+                A --> F[Security]
+                
+                B --> B1[PDF Upload]
+                B --> B2[EPUB Import]
+                B --> B3[Copy-Paste]
+                
+                C --> C1[Centered Display]
+                C --> C2[WPM Control]
+                C --> C3[Multi-Language]
+                
+                D --> D1[ElevenLabs API]
+                D --> D2[Word Timestamps]
+                D --> D3[Audio Sync]
+                
+                E --> E1[3-Day Trial]
+                E --> E2[₹59-₹219/mo Plans]
+                E --> E3[Donations]
+                
+                F --> F1[Device Binding]
+                F --> F2[JWT Validation]
+                F --> F3[Root Detection]
+        </div>
+
+        <h3 style="color: #00C2FF; margin: 30px 0 20px 0; font-size: 1.2rem;">⚡ XeroThrottle AI Cloud Architecture</h3>
+        <div class="mermaid">
+            graph TD
+                A[XeroThrottle AI] --> B[Frontend - Electron/React]
+                A --> C[Local Agent - Node.js]
+                A --> D[Cloud AI Server - FastAPI]
+                A --> E[Database & Security]
+                
+                B --> B1[System Monitoring]
+                B --> B2[Mode Selection]
+                B --> B3[Undervolting Slider]
+                
+                C --> C1[Telemetry Collection]
+                C --> C2[ThrottleStop API]
+                C --> C3[Windows Power Control]
+                
+                D --> D1[Thermal Prediction]
+                D --> D2[Safe Undervolt Recommender]
+                D --> D3[Process Priority Optimizer]
+                D --> D4[Profile Auto-Switcher]
+                
+                E --> E1[Device Binding]
+                E --> E2[Subscription Verification]
+                E --> E3[Anti-Piracy Audit]
+        </div>
+
+        <h3 style="color: #00C2FF; margin: 30px 0 20px 0; font-size: 1.2rem;">🏭 CloudFab Marketplace Flow</h3>
+        <div class="mermaid">
+            graph LR
+                A[Buyer] -->|Search & Match| B[CloudFab AI Engine]
+                B -->|Recommendations| C[Factory List]
+                C -->|Select Factory| D[Order Placement]
+                D -->|Escrow Lock| E[Payment Hold]
+                E -->|Production Updates| F[Factory Dashboard]
+                F -->|Photo Uploads| G[Quality Verification]
+                G -->|Approved| H[CloudFab Warehouse]
+                H -->|Ship| I[Buyer Receives]
+                I -->|Confirm Delivery| J[Escrow Release]
+                J -->|Commission| K[CloudFab Profit]
+                J -->|Payout| L[Factory Receives]
+        </div>
+
+        <h3 style="color: #00C2FF; margin: 30px 0 20px 0; font-size: 1.2rem;">💰 Revenue Streams & Monetization</h3>
+        <div class="mermaid">
+            graph TD
+                A[XeroThrottle Empire Revenue] --> B[SpeedSight]
+                A --> C[XeroThrottle AI]
+                A --> D[CloudFab]
+                
+                B --> B1[Subscriptions - ₹15Cr]
+                B --> B2[Donations - ₹3Cr]
+                
+                C --> C1[Pro Subscriptions - ₹8Cr]
+                C --> C2[Lifetime Sales - ₹4Cr]
+                
+                D --> D1[Commission - ₹2.4Cr]
+                D --> D2[Factory Subscriptions - ₹1.5Cr]
+                D --> D3[Verification Fees - ₹1.1Cr]
+                
+                B1 --> E[Total Year 1: ₹35Cr ARR]
+                B2 --> E
+                C1 --> E
+                C2 --> E
+                D1 --> E
+                D2 --> E
+                D3 --> E
+        </div>
+
+        <!-- SECTION 12: KEY METRICS SUMMARY -->
+        <h2 class="section-title">📊 Key Performance Indicators (KPIs) Dashboard</h2>
+        <div class="grid">
+            <div class="card">
+                <h2>SpeedSight KPIs</h2>
+                <div class="metric-row">
+                    <span class="metric-label">Downloads (Y1)</span>
+                    <span class="metric-value">50,000</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Paid Users (Y1)</span>
+                    <span class="metric-value">15,000</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Trial Conversion</span>
+                    <span class="metric-value">30%</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">ARPU (Monthly)</span>
+                    <span class="metric-value">₹129</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Churn Rate</span>
+                    <span class="metric-value">5–8%</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">CAC Payback</span>
+                    <span class="metric-value">2–3 months</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>XeroThrottle KPIs</h2>
+                <div class="metric-row">
+                    <span class="metric-label">Downloads (Y1)</span>
+                    <span class="metric-value">100,000</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Free Users</span>
+                    <span class="metric-value">50,000</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Free→Pro Conv</span>
+                    <span class="metric-value">8%</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">ARPU (Monthly)</span>
+                    <span class="metric-value">₹299</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Churn Rate</span>
+                    <span class="metric-value">3–5%</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">CAC Payback</span>
+                    <span class="metric-value">2 months</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>CloudFab KPIs</h2>
+                <div class="metric-row">
+                    <span class="metric-label">Factories (Y1)</span>
+                    <span class="metric-value">1,000</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Orders (Y1)</span>
+                    <span class="metric-value">1,000</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">GMV (Y1)</span>
+                    <span class="metric-value">₹10-20Cr</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Avg Order Value</span>
+                    <span class="metric-value">₹1-2 Lakh</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Commission %</span>
+                    <span class="metric-value">5–12%</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Factory LTV</span>
+                    <span class="metric-value">₹1-5 Lakh</span>
+                </div>
+            </div>
+
+            <div class="card full-width">
+                <h2>Combined Empire Metrics (Year 1 vs Year 3)</h2>
+                <div class="three-col">
+                    <div style="background: rgba(0, 194, 255, 0.1); padding: 15px; border-radius: 8px; text-align: center;">
+                        <div style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 10px;">Total Users</div>
+                        <div style="color: #00C2FF; font-size: 1.8rem; font-weight: 700;">165K</div>
+                        <div style="color: #94a3b8; font-size: 0.8rem; margin-top: 5px;">Year 1 Combined</div>
+                    </div>
+                    <div style="background: rgba(0, 194, 255, 0.1); padding: 15px; border-radius: 8px; text-align: center;">
+                        <div style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 10px;">Combined ARR</div>
+                        <div style="color: #00C2FF; font-size: 1.8rem; font-weight: 700;">₹2.2 Cr</div>
+                        <div style="color: #94a3b8; font-size: 0.8rem; margin-top: 5px;">Month 12</div>
+                    </div>
+                    <div style="background: rgba(0, 194, 255, 0.1); padding: 15px; border-radius: 8px; text-align: center;">
+                        <div style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 10px;">Gross Margin</div>
+                        <div style="color: #00C2FF; font-size: 1.8rem; font-weight: 700;">82%</div>
+                        <div style="color: #94a3b8; font-size: 0.8rem; margin-top: 5px;">Average All Products</div>
+                    </div>
+                </div>
+                <div class="three-col" style="margin-top: 20px;">
+                    <div style="background: rgba(0, 194, 255, 0.1); padding: 15px; border-radius: 8px; text-align: center;">
+                        <div style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 10px;">Total Users</div>
+                        <div style="color: #00C2FF; font-size: 1.8rem; font-weight: 700;">1.5M</div>
+                        <div style="color: #94a3b8; font-size: 0.8rem; margin-top: 5px;">Year 3 Combined</div>
+                    </div>
+                    <div style="background: rgba(0, 194, 255, 0.1); padding: 15px; border-radius: 8px; text-align: center;">
+                        <div style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 10px;">Combined ARR</div>
+                        <div style="color: #00C2FF; font-size: 1.8rem; font-weight: 700;">₹720 Cr</div>
+                        <div style="color: #94a3b8; font-size: 0.8rem; margin-top: 5px;">Month 36</div>
+                    </div>
+                    <div style="background: rgba(0, 194, 255, 0.1); padding: 15px; border-radius: 8px; text-align: center;">
+                        <div style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 10px;">Total Value</div>
+                        <div style="color: #00C2FF; font-size: 1.8rem; font-weight: 700;">$725M–$1.1B</div>
+                        <div style="color: #94a3b8; font-size: 0.8rem; margin-top: 5px;">Exit Range (2030)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Chart.js configurations
+        Chart.defaults.color = '#94a3b8';
+        Chart.defaults.borderColor = 'rgba(0, 194, 255, 0.1)';
+
+        // 1. ARR Chart
+        const arrCtx = document.getElementById('arrChart').getContext('2d');
+        new Chart(arrCtx, {
+            type: 'line',
+            data: {
+                labels: ['M1', 'M3', 'M6', 'M9', 'M12', 'M18', 'M24', 'M30', 'M36'],
+                datasets: [
+                    {
+                        label: 'SpeedSight',
+                        data: [10, 25, 60, 100, 150, 300, 1000, 1500, 2000],
+                        borderColor: '#00C2FF',
+                        backgroundColor: 'rgba(0, 194, 255, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    },
+                    {
+                        label: 'XeroThrottle',
+                        data: [0, 0, 5, 20, 50, 150, 800, 1500, 2500],
+                        borderColor: '#0F88D9',
+                        backgroundColor: 'rgba(15, 136, 217, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    },
+                    {
+                        label: 'CloudFab',
+                        data: [0, 0, 0, 0, 20, 100, 800, 2000, 5000],
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: true, labels: { usePointStyle: true } }
+                },
+                scales: {
+                    y: {
+                        title: { display: true, text: 'ARR (₹ Lakhs)' },
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+
+        // 2. SpeedSight Growth
+        const ssCtx = document.getElementById('speedSightChart').getContext('2d');
+        new Chart(ssCtx, {
+            type: 'bar',
+            data: {
+                labels: ['M3', 'M6', 'M12', 'M24', 'M36'],
+                datasets: [{
+                    label: 'SpeedSight ARR (₹ Cr)',
+                    data: [0.25, 0.6, 1.5, 10, 20],
+                    backgroundColor: ['#00C2FF', '#0F88D9', '#058ee4', '#049fcf', '#0396b8'],
+                    borderColor: '#00C2FF',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } }
+            }
+        });
+
+        // 3. XeroThrottle Growth
+        const xeroCtx = document.getElementById('xeroThrottleChart').getContext('2d');
+        new Chart(xeroCtx, {
+            type: 'bar',
+            data: {
+                labels: ['M6', 'M12', 'M24', 'M36'],
+                datasets: [{
+                    label: 'XeroThrottle ARR (₹ Cr)',
+                    data: [0.05, 0.5, 8, 25],
+                    backgroundColor: ['#0F88D9', '#0796d0', '#009fd8', '#0088c9'],
+                    borderColor: '#0F88D9',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } }
+            }
+        });
+
+        // 4. CloudFab Growth
+        const cfCtx = document.getElementById('cloudFabChart').getContext('2d');
+        new Chart(cfCtx, {
+            type: 'bar',
+            data: {
+                labels: ['M12', 'M24', 'M36'],
+                datasets: [{
+                    label: 'CloudFab ARR (₹ Cr)',
+                    data: [0.2, 8, 50],
+                    backgroundColor: ['#10b981', '#059669', '#047857'],
+                    borderColor: '#10b981',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } }
+            }
+        });
+
+        // 5. TAM Chart
+        const tamCtx = document.getElementById('tamChart').getContext('2d');
+        new Chart(tamCtx, {
+            type: 'bar',
+            data: {
+                labels: ['SpeedSight', 'XeroThrottle', 'CloudFab'],
+                datasets: [
+                    {
+                        label: 'TAM ($B)',
+                        data: [100, 2, 85],
+                        backgroundColor: 'rgba(0, 194, 255, 0.3)',
+                        borderColor: '#00C2FF',
+                        borderWidth: 2
+                    },
+                    {
+                        label: 'SAM ($B)',
+                        data: [20, 0.5, 50],
+                        backgroundColor: 'rgba(15, 136, 217, 0.5)',
+                        borderColor: '#0F88D9',
+                        borderWidth: 2
+                    },
+                    {
+                        label: 'SOM Year 5 ($B)',
+                        data: [0.2, 0.05, 1],
+                        backgroundColor: 'rgba(16, 185, 129, 0.7)',
+                        borderColor: '#10b981',
+                        borderWidth: 2
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: true } },
+                scales: { y: { stacked: false } }
+            }
+        });
+
+        // 6. Funnel Chart
+        const funnelCtx = document.getElementById('funnelChart').getContext('2d');
+        new Chart(funnelCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Downloads', 'Trial Started', 'Paid Users', 'Retained (M12)'],
+                datasets: [
+                    {
+                        label: 'SpeedSight',
+                        data: [50, 7.5, 15, 12],
+                        backgroundColor: '#00C2FF'
+                    },
+                    {
+                        label: 'XeroThrottle',
+                        data: [100, 50, 10, 8],
+                        backgroundColor: '#0F88D9'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { y: { stacked: false } }
+            }
+        });
+
+        // 7. Unit Economics Chart
+        const ueCtx = document.getElementById('unitEconomicsChart').getContext('2d');
+        new Chart(ueCtx, {
+            type: 'bar',
+            data: {
+                labels: ['CAC', 'LTV', 'Payback (mo)'],
+                datasets: [
+                    {
+                        label: 'SpeedSight',
+                        data: [250, 7500, 2.5],
+                        backgroundColor: '#00C2FF'
+                    },
+                    {
+                        label: 'XeroThrottle',
+                        data: [200, 10000, 2],
+                        backgroundColor: '#0F88D9'
+                    },
+                    {
+                        label: 'CloudFab',
+                        data: [7500, 300000, 5],
+                        backgroundColor: '#10b981'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false
+            }
+        });
+
+        // 8. Monthly Growth Chart
+        const mgCtx = document.getElementById('monthlyGrowthChart').getContext('2d');
+        new Chart(mgCtx, {
+            type: 'line',
+            data: {
+                labels: ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M9', 'M12'],
+                datasets: [
+                    {
+                        label: 'SpeedSight Downloads (K)',
+                        data: [5, 7.5, 10, 13, 16, 20, 35, 50],
+                        borderColor: '#00C2FF',
+                        backgroundColor: 'rgba(0, 194, 255, 0.1)',
+                        tension: 0.4
+                    },
+                    {
+                        label: 'XeroThrottle Downloads (K)',
+                        data: [10, 15, 22, 30, 40, 50, 75, 100],
+                        borderColor: '#0F88D9',
+                        backgroundColor: 'rgba(15, 136, 217, 0.1)',
+                        tension: 0.4
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false
+            }
+        });
+
+        // 9. Revenue Mix Charts
+        const ssRevCtx = document.getElementById('speedSightRevenueChart').getContext('2d');
+        new Chart(ssRevCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Subscriptions', 'Donations'],
+                datasets: [{
+                    data: [83, 17],
+                    backgroundColor: ['#00C2FF', '#0F88D9']
+                }]
+            }
+        });
+
+        const xeroRevCtx = document.getElementById('xeroThrottleRevenueChart').getContext('2d');
+        new Chart(xeroRevCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Pro Subs', 'Lifetime'],
+                datasets: [{
+                    data: [67, 33],
+                    backgroundColor: ['#0F88D9', '#10b981']
+                }]
+            }
+        });
+
+        const cfRevCtx = document.getElementById('cloudFabRevenueChart').getContext('2d');
+        new Chart(cfRevCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Commission', 'Subscriptions', 'Verification'],
+                datasets: [{
+                    data: [48, 30, 22],
+                    backgroundColor: ['#10b981', '#00C2FF', '#0F88D9']
+                }]
+            }
+        });
+
+        // 10. Exit Chart
+        const exitCtx = document.getElementById('exitChart').getContext('2d');
+        new Chart(exitCtx, {
+            type: 'bar',
+            data: {
+                labels: ['SpeedSight', 'XeroThrottle', 'CloudFab', 'Combined'],
+                datasets: [{
+                    label: 'Exit Value Range ($M)',
+                    data: [197.5, 320, 500, 1017.5],
+                    backgroundColor: ['#00C2FF', '#0F88D9', '#10b981', '#059669']
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } }
+            }
+        });
+
+        // Initialize Mermaid
+        mermaid.contentLoaderInterval = 0;
+        mermaid.initialize({ startOnLoad: true, theme: 'dark' });
+    </script>
+</body>
+</html>
